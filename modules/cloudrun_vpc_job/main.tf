@@ -127,7 +127,6 @@ resource "google_cloud_run_v2_job" "vpc_job" {
   depends_on = [
     google_project_service.apis,
     google_secret_manager_secret_iam_member.job_secrets_access,
-    google_secret_manager_secret_iam_member.job_postgres_password_access,
   ]
 }
 
@@ -158,14 +157,7 @@ resource "google_secret_manager_secret_iam_member" "job_secrets_access" {
   member    = "serviceAccount:${google_service_account.job_sa.email}"
 }
 
-# Also add SA to existing postgres password secret if referenced
-# NOTE: We reference the secret by name directly instead of using a data source.
-# data source evaluation during plan (including destroy) fails if the secret
-# doesn't exist yet, causing terraform destroy to abort.
-resource "google_secret_manager_secret_iam_member" "job_postgres_password_access" {
-  count = var.secrets["POSTGRES_PASSWORD"] != "" ? 1 : 0
-  project = var.project_id
-  secret_id = var.secrets["POSTGRES_PASSWORD"]
-  role = "roles/secretmanager.secretAccessor"
-  member = "serviceAccount:${google_service_account.job_sa.email}"
-}
+# Note: A previous `google_secret_manager_secret_iam_member.job_postgres_password_access`
+# resource was removed because it duplicated the binding that
+# `job_secrets_access` already creates when POSTGRES_PASSWORD is in `var.secrets`.
+# See https://github.com/DarojaAI/terraform-gcp-cloudrun-vpc-job/pull/XXXX
